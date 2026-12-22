@@ -755,7 +755,8 @@ function computeYearDetailInteractions(
   pillars: any[],
   dv: { gan: string; zhi: string; isPreLuck: boolean },
   ln: { gan: string; zhi: string },
-  tv: { gan: string; zhi: string }
+  tv: { gan: string; zhi: string },
+  isBirthYear: boolean
 ): { text: string; hasHeavyInteraction: boolean } {
   const poolZhis: string[] = pillars.map((p) => normalizeBaziZhi(p.zhi));
   const poolGans: string[] = pillars.map((p) => p.gan);
@@ -769,8 +770,14 @@ function computeYearDetailInteractions(
 
   const lnZ = normalizeBaziZhi(ln.zhi);
   const tvZ = normalizeBaziZhi(tv.zhi);
-  poolZhis.push(lnZ, tvZ);
-  poolGans.push(ln.gan, tv.gan);
+  // Chỉ cộng Can Chi Lưu Niên khi không phải năm sinh (age > 1),
+  // vì năm AL tại năm sinh trùng chính là Trụ Năm đã có sẵn trong pillars (tránh đếm trùng cả Can lẫn Chi).
+  if (!isBirthYear) {
+    poolZhis.push(lnZ);
+    poolGans.push(ln.gan);
+  }
+  poolZhis.push(tvZ);
+  poolGans.push(tv.gan);
 
   const zhiCount: Record<string, number> = {};
   poolZhis.forEach((z) => {
@@ -1124,7 +1131,8 @@ export function buildTraditionalTuTruData(
         pillars,
         dvObj,
         { gan: ln.g, zhi: ln.z },
-        { gan: tv.g, zhi: tv.z }
+        { gan: tv.g, zhi: tv.z },
+        y === baziBirthYear
       );
 
       // Xác định mức độ màu ô Ghi chú Lưu Niên giống PDF 2:
