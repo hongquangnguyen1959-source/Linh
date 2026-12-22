@@ -1,0 +1,6 @@
+{
+  "name": "Lá Số Tứ Trụ Bát Tự",
+  "description": "Ứng dụng lập lá số Tứ Trụ Bát Tự chuẩn tiết khí với Đại Vận, Tiểu Vận, Lưu Niên, Lưu Nguyệt, Lưu Nhật, Lưu Giờ, Thần Sát, Biểu đồ Ngũ Hành và bảng Dự Đoán Tứ Trụ - Hình Xung Phá truyền thống.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
