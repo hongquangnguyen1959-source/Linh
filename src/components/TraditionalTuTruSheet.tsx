@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { FileDown, Loader2 } from "lucide-react";
+import { FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
 import { TraditionalTuTruData } from "../lib/traditionalTuTru";
 import { exportTraditionalTuTruPdf } from "../lib/exportTraditionalPdf";
+import { exportTraditionalTuTruExcel } from "../lib/exportTraditionalExcel";
 
 interface TraditionalTuTruSheetProps {
   data: TraditionalTuTruData;
@@ -9,10 +10,11 @@ interface TraditionalTuTruSheetProps {
 
 export const TraditionalTuTruSheet: React.FC<TraditionalTuTruSheetProps> = ({ data }) => {
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
   const handleDownloadPdf = async () => {
-    if (isExporting) return;
+    if (isExporting || isExportingExcel) return;
     setIsExporting(true);
     setExportError(null);
     try {
@@ -25,6 +27,20 @@ export const TraditionalTuTruSheet: React.FC<TraditionalTuTruSheetProps> = ({ da
     }
   };
 
+  const handleDownloadExcel = async () => {
+    if (isExportingExcel || isExporting) return;
+    setIsExportingExcel(true);
+    setExportError(null);
+    try {
+      await exportTraditionalTuTruExcel(data);
+    } catch (err) {
+      console.error("Excel export failed:", err);
+      setExportError("Không thể tạo file Excel lúc này. Vui lòng thử lại.");
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   return (
     <section className="mt-6 bg-white border border-slate-300 rounded-xl shadow-sm overflow-hidden text-slate-900 font-sans">
       {/* Thanh tác vụ đầu mục Dự Đoán Theo Tứ Trụ (luôn hiển thị rõ kể cả trên điện thoại) */}
@@ -32,14 +48,14 @@ export const TraditionalTuTruSheet: React.FC<TraditionalTuTruSheetProps> = ({ da
         <div className="text-xs sm:text-sm font-bold text-slate-800 tracking-wide uppercase">
           Bản Dự Đoán Tứ Trụ &amp; Đại Vận Chi Tiết
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {exportError && (
             <span className="text-xs font-medium text-red-600">{exportError}</span>
           )}
           <button
             type="button"
             onClick={handleDownloadPdf}
-            disabled={isExporting}
+            disabled={isExporting || isExportingExcel}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer disabled:cursor-wait"
           >
             {isExporting ? (
@@ -51,6 +67,24 @@ export const TraditionalTuTruSheet: React.FC<TraditionalTuTruSheetProps> = ({ da
               <>
                 <FileDown className="w-4 h-4" />
                 <span>Tải file PDF</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadExcel}
+            disabled={isExportingExcel || isExporting}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer disabled:cursor-wait"
+          >
+            {isExportingExcel ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang xuất Excel...</span>
+              </>
+            ) : (
+              <>
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Tải file Excel</span>
               </>
             )}
           </button>
