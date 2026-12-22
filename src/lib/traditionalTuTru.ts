@@ -698,7 +698,7 @@ function getPairBadgesAgainstChart(
     }
   });
 
-  if (dv && !dv.isPreLuck) {
+  if (dv) {
     if (isPairTKDX(gan, zhi, dv.gan, dv.zhi)) {
       tkdxTargets.push("đv");
       tkdxWithDv = true;
@@ -760,9 +760,12 @@ function computeYearDetailInteractions(
   const poolZhis: string[] = pillars.map((p) => normalizeBaziZhi(p.zhi));
   const poolGans: string[] = pillars.map((p) => p.gan);
 
-  // Bao gồm cả Can Chi Đại Vận (kể cả giai đoạn trước ĐV 1 theo Trụ Tháng như năm 1991: 3 đinh)
-  poolZhis.push(normalizeBaziZhi(dv.zhi));
-  poolGans.push(dv.gan);
+  // Chỉ cộng Can Chi Đại Vận khi đã vào Đại Vận chính (!isPreLuck),
+  // vì giai đoạn trước ĐV 1 (isPreLuck) lấy theo Trụ Tháng đã có sẵn trong pillars (tránh đếm trùng 2 lần).
+  if (!dv.isPreLuck) {
+    poolZhis.push(normalizeBaziZhi(dv.zhi));
+    poolGans.push(dv.gan);
+  }
 
   const lnZ = normalizeBaziZhi(ln.zhi);
   const tvZ = normalizeBaziZhi(tv.zhi);
