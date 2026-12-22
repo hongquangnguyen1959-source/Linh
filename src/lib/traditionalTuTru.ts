@@ -599,16 +599,22 @@ export function computeDaYunNatalInteractions(
     natalGanCounts[p.gan] = (natalGanCounts[p.gan] || 0) + 1;
   });
 
-  // 1. Chi Đại Vận xung Chi nguyên cục
-  const oppZ = ZHI_XUNG[normDvZ];
-  if (oppZ && natalZhiCounts[oppZ]) {
-    const cnt = natalZhiCounts[oppZ];
-    lines.push(
-      `${displayZhiTrad(normDvZ).toUpperCase()} XUNG ${cnt > 1 ? cnt + " " : ""}${displayZhiTrad(oppZ).toUpperCase()}`
-    );
+  // 1. Tam Hình (3H) ưu tiên lên đầu khi Đại Vận bổ sung chi còn thiếu
+  const dvPoolZhis = new Set([...Object.keys(natalZhiCounts), normDvZ]);
+  if (
+    ["Dần", "Tỵ", "Thân"].includes(normDvZ) &&
+    ["Dần", "Tỵ", "Thân"].every((z) => dvPoolZhis.has(z))
+  ) {
+    lines.push("3H DẦN TỊ THÂN");
+  }
+  if (
+    ["Sửu", "Tuất", "Mùi"].includes(normDvZ) &&
+    ["Sửu", "Tuất", "Mùi"].every((z) => dvPoolZhis.has(z))
+  ) {
+    lines.push("3H SỬU TUẤT MÙI");
   }
 
-  // 2. Chi Đại Vận Tự Hình hoặc Hình Chi nguyên cục
+  // 2. Chi Đại Vận Tự Hình hoặc Nhị Hình Chi nguyên cục (H)
   if (SELF_PUNISH_ZHIS.has(normDvZ) && natalZhiCounts[normDvZ]) {
     const cnt = natalZhiCounts[normDvZ];
     lines.push(
@@ -628,19 +634,14 @@ export function computeDaYunNatalInteractions(
       );
     }
   });
-  // Tam Hình đủ 3 chi khi Đại Vận bổ sung chi còn thiếu
-  const dvPoolZhis = new Set([...Object.keys(natalZhiCounts), normDvZ]);
-  if (
-    ["Dần", "Tỵ", "Thân"].includes(normDvZ) &&
-    ["Dần", "Tỵ", "Thân"].every((z) => dvPoolZhis.has(z))
-  ) {
-    lines.push("3H DẦN TỊ THÂN");
-  }
-  if (
-    ["Sửu", "Tuất", "Mùi"].includes(normDvZ) &&
-    ["Sửu", "Tuất", "Mùi"].every((z) => dvPoolZhis.has(z))
-  ) {
-    lines.push("3H SỬU TUẤT MÙI");
+
+  // 3. Chi Đại Vận xung Chi nguyên cục
+  const oppZ = ZHI_XUNG[normDvZ];
+  if (oppZ && natalZhiCounts[oppZ]) {
+    const cnt = natalZhiCounts[oppZ];
+    lines.push(
+      `${displayZhiTrad(normDvZ).toUpperCase()} XUNG ${cnt > 1 ? cnt + " " : ""}${displayZhiTrad(oppZ).toUpperCase()}`
+    );
   }
 
   // 3. Can Đại Vận xung / phá Can nguyên cục
@@ -761,17 +762,13 @@ function computeYearDetailInteractions(
   const poolZhis: string[] = pillars.map((p) => normalizeBaziZhi(p.zhi));
   const poolGans: string[] = pillars.map((p) => p.gan);
 
-  // Chỉ cộng Can Chi Đại Vận khi đã vào Đại Vận chính (!isPreLuck),
-  // vì giai đoạn trước ĐV 1 (isPreLuck) lấy theo Trụ Tháng đã có sẵn trong pillars (tránh đếm trùng 2 lần).
-  if (!dv.isPreLuck) {
-    poolZhis.push(normalizeBaziZhi(dv.zhi));
-    poolGans.push(dv.gan);
-  }
+  // Đại Vận (kể cả khối tiền vận) luôn được tính là 1 yếu tố riêng biệt cùng 4 trụ nguyên cục và Tiểu Vận.
+  poolZhis.push(normalizeBaziZhi(dv.zhi));
+  poolGans.push(dv.gan);
 
   const lnZ = normalizeBaziZhi(ln.zhi);
   const tvZ = normalizeBaziZhi(tv.zhi);
-  // Chỉ cộng Can Chi Lưu Niên khi không phải năm sinh (age > 1),
-  // vì năm AL tại năm sinh trùng chính là Trụ Năm đã có sẵn trong pillars (tránh đếm trùng cả Can lẫn Chi).
+  // Duy nhất Lưu Niên (Năm AL) tại năm sinh (age = 1) trùng với Trụ Năm nguyên cục nên không cộng trùng cả Can lẫn Chi.
   if (!isBirthYear) {
     poolZhis.push(lnZ);
     poolGans.push(ln.gan);
@@ -793,34 +790,7 @@ function computeYearDetailInteractions(
   const parts: string[] = [];
   let hasHeavyInteraction = false;
 
-  // 1. Tự Hình (Thìn, Ngọ, Dậu, Hợi) được kích hoạt bởi LN hoặc TV
-  const seenSelfPunish = new Set<string>();
-  [lnZ, tvZ].forEach((z) => {
-    if (SELF_PUNISH_ZHIS.has(z) && zhiCount[z] >= 2 && !seenSelfPunish.has(z)) {
-      seenSelfPunish.add(z);
-      const pairs = zhiCount[z] - 1;
-      if (pairs >= 2) hasHeavyInteraction = true;
-      parts.push(`${pairs > 1 ? pairs : ""}H ${displayZhiTrad(z).toLowerCase()}`);
-    }
-  });
-
-  // 2. Lục Xung Địa Chi được kích hoạt bởi LN hoặc TV
-  const seenClash = new Set<string>();
-  const addClash = (primaryZ: string) => {
-    const opp = ZHI_XUNG[primaryZ];
-    if (!opp || !zhiCount[opp]) return;
-    const key = [primaryZ, opp].sort().join("-");
-    if (seenClash.has(key)) return;
-    seenClash.add(key);
-    if (zhiCount[primaryZ] >= 3 || zhiCount[opp] >= 3) {
-      hasHeavyInteraction = true;
-    }
-    parts.push(`${formatCountName(zhiCount[primaryZ], primaryZ)} X ${formatCountName(zhiCount[opp], opp)}`);
-  };
-  addClash(lnZ);
-  addClash(tvZ);
-
-  // 3. Tam Hình (Dần-Tị-Thân, Sửu-Tuất-Mùi) được kích hoạt bởi LN hoặc TV
+  // 1. Tam Hình (3H: Dần-Tị-Thân, Sửu-Tuất-Mùi) ưu tiên lên đầu
   const tripleGroups: Array<{ members: [string, string, string]; label: string }> = [
     { members: ["Dần", "Tỵ", "Thân"], label: "3H dần tị thân" },
     { members: ["Sửu", "Tuất", "Mùi"], label: "3H sửu tuất mùi" },
@@ -834,7 +804,18 @@ function computeYearDetailInteractions(
     }
   });
 
-  // 4. Nhị Hình độc lập (Tý-Mão vô lễ hình, Tị-Thân hình) kích hoạt bởi LN hoặc TV
+  // 2. Tự Hình (Thìn, Ngọ, Dậu, Hợi) được kích hoạt bởi LN hoặc TV
+  const seenSelfPunish = new Set<string>();
+  [lnZ, tvZ].forEach((z) => {
+    if (SELF_PUNISH_ZHIS.has(z) && zhiCount[z] >= 2 && !seenSelfPunish.has(z)) {
+      seenSelfPunish.add(z);
+      const pairs = zhiCount[z] - 1;
+      if (pairs >= 2) hasHeavyInteraction = true;
+      parts.push(`${pairs > 1 ? pairs : ""}H ${displayZhiTrad(z).toLowerCase()}`);
+    }
+  });
+
+  // 3. Nhị Hình độc lập (Tý-Mão vô lễ hình, Tị-Thân hình) kích hoạt bởi LN hoặc TV
   // (Dần-Tị-Thân và Sửu-Tuất-Mùi chỉ tính Tam Hình 3H khi đủ cả 3 chi; Sửu-Mùi đứng riêng là Lục Xung)
   const binaryPunishPairs: Array<[string, string]> = [
     ["Tý", "Mão"],
@@ -849,6 +830,22 @@ function computeYearDetailInteractions(
       }
     }
   });
+
+  // 4. Lục Xung Địa Chi được kích hoạt bởi LN hoặc TV
+  const seenClash = new Set<string>();
+  const addClash = (primaryZ: string) => {
+    const opp = ZHI_XUNG[primaryZ];
+    if (!opp || !zhiCount[opp]) return;
+    const key = [primaryZ, opp].sort().join("-");
+    if (seenClash.has(key)) return;
+    seenClash.add(key);
+    if (zhiCount[primaryZ] >= 3 || zhiCount[opp] >= 3) {
+      hasHeavyInteraction = true;
+    }
+    parts.push(`${formatCountName(zhiCount[primaryZ], primaryZ)} X ${formatCountName(zhiCount[opp], opp)}`);
+  };
+  addClash(lnZ);
+  addClash(tvZ);
 
   // 5. Thiên Can Xung & Phá được kích hoạt bởi LN hoặc TV
   // Quy tắc trong bảng truyền thống:
