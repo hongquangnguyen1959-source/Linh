@@ -209,6 +209,7 @@ function TuTruAppContent() {
 
   const handleTuTruFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    if (name === "hour" || name === "minute") return;
     setTuTruForm((prev) => ({
       ...prev,
       [name]: name === "name" ? value : value === "" ? "" : parseInt(value, 10),
@@ -535,12 +536,44 @@ function TuTruAppContent() {
                  <input type="number" min={1900} max={2100} name="year" value={tuTruForm.year} onChange={handleTuTruFormChange} aria-label={t("form.year", "Năm")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#E2E8F0] bg-white text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#3B82F6] px-0 transition-all flex items-center justify-center" />
                </div>
                <div className="flex-1 flex flex-col relative">
-                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-500 uppercase tracking-widest">{t("form.hour", "Giờ")}</span>
-                 <input type="number" min={0} max={23} name="hour" value={tuTruForm.hour} onChange={handleTuTruFormChange} aria-label={t("form.hour", "Giờ")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-600 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center" />
+                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-500 uppercase tracking-widest pointer-events-none">{t("form.hour", "Giờ")}</span>
+                 <input
+                   type="number"
+                   min={0}
+                   max={23}
+                   name="hour"
+                   value={tuTruForm.hour}
+                   readOnly
+                   inputMode="none"
+                   onChange={handleTuTruFormChange}
+                   onBeforeInput={(e) => e.preventDefault()}
+                   onKeyDown={(e) => e.preventDefault()}
+                   onPaste={(e) => e.preventDefault()}
+                   onDrop={(e) => e.preventDefault()}
+                   onWheel={(e) => (e.currentTarget as HTMLInputElement).blur()}
+                   aria-label={t("form.hour", "Giờ")}
+                   className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-600 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center caret-transparent select-none"
+                 />
                </div>
                <div className="flex-1 flex flex-col relative">
-                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-500 uppercase tracking-widest">{t("form.minute", "Phút")}</span>
-                 <input type="number" min={0} max={59} name="minute" value={tuTruForm.minute} onChange={handleTuTruFormChange} aria-label={t("form.minute", "Phút")} className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-600 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center" />
+                 <span className="absolute top-1 left-0 right-0 text-center text-[8px] font-black text-amber-500 uppercase tracking-widest pointer-events-none">{t("form.minute", "Phút")}</span>
+                 <input
+                   type="number"
+                   min={0}
+                   max={59}
+                   name="minute"
+                   value={tuTruForm.minute}
+                   readOnly
+                   inputMode="none"
+                   onChange={handleTuTruFormChange}
+                   onBeforeInput={(e) => e.preventDefault()}
+                   onKeyDown={(e) => e.preventDefault()}
+                   onPaste={(e) => e.preventDefault()}
+                   onDrop={(e) => e.preventDefault()}
+                   onWheel={(e) => (e.currentTarget as HTMLInputElement).blur()}
+                   aria-label={t("form.minute", "Phút")}
+                   className="w-full h-11 pt-4 pb-1 rounded-[12px] shadow-[inset_0_0_0_1px_#FDE68A] bg-[#FFFBEB] text-amber-600 text-sm font-black text-center outline-none focus:shadow-[inset_0_0_0_1.5px_#F59E0B] px-0 transition-all flex items-center justify-center caret-transparent select-none"
+                 />
                </div>
              </div>
 

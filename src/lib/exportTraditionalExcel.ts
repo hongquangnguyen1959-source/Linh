@@ -551,31 +551,75 @@ export async function exportTraditionalTuTruExcel(data: TraditionalTuTruData): P
       if (row.lnThdhLabel) lnLines.push(row.lnThdhLabel);
       row.lnTriads.forEach((tr) => lnLines.push(tr));
 
+      const hasPrimaryLnBadge = Boolean(row.lnTueVan || row.lnTkdxLabel);
       const cLnNote = ws2.getCell(r, 3);
-      cLnNote.value = lnLines.join("\n");
       let lnFill: ExcelJS.Fill | undefined;
       let lnColor = "FF0F172A";
       let lnBold = false;
-      if (row.lnSeverity === "red") {
-        lnFill = solidFill("DC2626");
-        lnColor = "FFFFFFFF";
-        lnBold = true;
-      } else if (row.lnSeverity === "blue") {
-        lnFill = solidFill("2563EB");
-        lnColor = "FFFFFFFF";
-        lnBold = true;
-      } else if (row.lnSeverity === "light-blue") {
-        lnFill = solidFill("DBEAFE");
-        lnColor = "FF0F172A";
-        lnBold = true;
-      } else if (row.lnSeverity === "yellow") {
+      let lnRichText: ExcelJS.RichText[] | undefined;
+
+      if (hasPrimaryLnBadge) {
+        if (row.lnSeverity === "red") {
+          lnFill = solidFill("DC2626");
+          lnColor = "FFFFFFFF";
+          lnBold = true;
+        } else if (row.lnSeverity === "blue") {
+          lnFill = solidFill("2563EB");
+          lnColor = "FFFFFFFF";
+          lnBold = true;
+        } else if (row.lnSeverity === "light-blue") {
+          lnFill = solidFill("DBEAFE");
+          lnColor = "FF0F172A";
+          lnBold = true;
+        } else if (row.lnSeverity === "yellow") {
+          lnFill = solidFill("FDE047");
+          lnColor = "FF0F172A";
+          lnBold = true;
+        } else {
+          lnBold = true;
+        }
+
+        if (
+          (row.lnSeverity === "light-blue" || row.lnSeverity === "yellow") &&
+          row.lnTriads.length > 0
+        ) {
+          const nonTriadLines: string[] = [];
+          if (row.lnTueVan) nonTriadLines.push("tuế vận");
+          if (row.lnTkdxLabel) nonTriadLines.push(row.lnTkdxLabel);
+          if (row.lnThdhLabel) nonTriadLines.push(row.lnThdhLabel);
+          lnRichText = [
+            {
+              text: `${nonTriadLines.join("\n")}\n`,
+              font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FF0F172A" } },
+            },
+            {
+              text: row.lnTriads.join("\n"),
+              font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FFB91C1C" } },
+            },
+          ];
+        }
+      } else if (row.lnThdhLabel) {
         lnFill = solidFill("FDE047");
         lnColor = "FF0F172A";
         lnBold = true;
+        if (row.lnTriads.length > 0) {
+          lnRichText = [
+            {
+              text: `${row.lnThdhLabel}\n`,
+              font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FF0F172A" } },
+            },
+            {
+              text: row.lnTriads.join("\n"),
+              font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FFB91C1C" } },
+            },
+          ];
+        }
       } else if (row.lnTriads.length > 0) {
         lnColor = "FFB91C1C";
         lnBold = true;
       }
+
+      cLnNote.value = lnRichText ? { richText: lnRichText } : lnLines.join("\n");
       if (lnFill) cLnNote.fill = lnFill;
       cLnNote.font = { name: FONT_NAME, size: 9.5, bold: lnBold, color: { argb: lnColor } };
       cLnNote.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
@@ -591,10 +635,10 @@ export async function exportTraditionalTuTruExcel(data: TraditionalTuTruData): P
       // Cột E: Hình · Xung · Phá
       const cDetail = ws2.getCell(r, 5);
       cDetail.value = row.detailText || "";
-      if (row.detailHighlight === "blue") {
+      if (row.detailText && row.detailHighlight === "blue") {
         cDetail.fill = solidFill("60A5FA");
         cDetail.font = { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FF0F172A" } };
-      } else if (row.detailHighlight === "light") {
+      } else if (row.detailText && row.detailHighlight === "light") {
         cDetail.fill = solidFill("F8FAFC");
         cDetail.font = { name: FONT_NAME, size: 9.5, color: { argb: "FF1E293B" } };
       } else {
@@ -618,16 +662,37 @@ export async function exportTraditionalTuTruExcel(data: TraditionalTuTruData): P
       row.tvTriads.forEach((tr) => tvLines.push(tr));
 
       const cTvNote = ws2.getCell(r, 7);
-      cTvNote.value = tvLines.join("\n");
       if (row.tvTkdxLabel) {
+        cTvNote.value = tvLines.join("\n");
         cTvNote.fill = solidFill("1D4ED8");
         cTvNote.font = { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FFFFFFFF" } };
       } else if (row.tvTueVan || row.tvThdhLabel) {
+        const tvTopLines: string[] = [];
+        if (row.tvTueVan) tvTopLines.push("tuế vận");
+        if (row.tvThdhLabel) tvTopLines.push(row.tvThdhLabel);
+        if (row.tvTriads.length > 0) {
+          cTvNote.value = {
+            richText: [
+              {
+                text: `${tvTopLines.join("\n")}\n`,
+                font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FF0F172A" } },
+              },
+              {
+                text: row.tvTriads.join("\n"),
+                font: { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FFB91C1C" } },
+              },
+            ],
+          };
+        } else {
+          cTvNote.value = tvLines.join("\n");
+        }
         cTvNote.fill = solidFill("FDE047");
         cTvNote.font = { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FF0F172A" } };
       } else if (row.tvTriads.length > 0) {
+        cTvNote.value = tvLines.join("\n");
         cTvNote.font = { name: FONT_NAME, size: 9.5, bold: true, color: { argb: "FFB91C1C" } };
       } else {
+        cTvNote.value = "";
         cTvNote.font = { name: FONT_NAME, size: 9.5, color: { argb: "FF0F172A" } };
       }
       cTvNote.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
